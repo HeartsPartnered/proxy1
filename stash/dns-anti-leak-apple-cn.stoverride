@@ -1,0 +1,32 @@
+name: DNS 防泄漏（苹果国内版）
+rules:
+- AND,((DST-PORT,443),(IP-CIDR,223.6.6.6/32,no-resolve)),DIRECT
+- AND,((DST-PORT,443),(IP-CIDR,1.12.12.12/32,no-resolve)),DIRECT
+- AND,((DST-PORT,443),(IP-CIDR,1.1.1.1/32,no-resolve)),新加坡机房
+- AND,((DST-PORT,443),(IP-CIDR,1.1.1.2/32,no-resolve)),新加坡机房
+- AND,((DST-PORT,443),(IP-CIDR,1.1.1.3/32,no-resolve)),新加坡机房
+- AND,((DST-PORT,443),(IP-CIDR,8.8.8.8/32,no-resolve)),新加坡机房
+- AND,((DST-PORT,443),(IP-CIDR,94.140.14.14/32,no-resolve)),新加坡机房
+- AND,((DST-PORT,443),(IP-CIDR,94.140.14.15/32,no-resolve)),新加坡机房
+- AND,((DST-PORT,443),(IP-CIDR,94.140.14.140/32,no-resolve)),新加坡机房
+dns:
+  enable: true
+  respect-rules: true
+  skip-cert-verify: false
+  nameserver:
+  - https://1.1.1.1/dns-query
+  default-nameserver:
+  - https://223.6.6.6/dns-query
+  proxy-server-nameserver:
+  - https://223.6.6.6/dns-query
+  fallback: []
+  nameserver-policy:
+    geosite:cn: https://223.6.6.6/dns-query
+    geosite:private: system
+    +.apple.com: https://223.6.6.6/dns-query
+    +.icloud.com: https://223.6.6.6/dns-query
+    +.mzstatic.com: https://223.6.6.6/dns-query
+    +.aaplimg.com: https://223.6.6.6/dns-query
+    +.cdn-apple.com: https://223.6.6.6/dns-query
+    +.icloud-content.com: https://223.6.6.6/dns-query
+    +.apple-cloudkit.com: https://223.6.6.6/dns-query
