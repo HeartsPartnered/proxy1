@@ -1,0 +1,16 @@
+name: Apple 智能 PCC（新加坡）
+rules:
+- DOMAIN,gspe1-ssl.ls.apple.com,新加坡节点
+- DOMAIN,api-siri-prod.apple.com,新加坡节点
+- DOMAIN-SUFFIX,issuer.apple.com,新加坡节点
+- DOMAIN-SUFFIX,ropes.apple.com,新加坡节点
+- DOMAIN,mask-api.icloud.com,新加坡节点
+- DOMAIN,mask.icloud.com,新加坡节点
+- DOMAIN,mask-h2.icloud.com,新加坡节点
+- DOMAIN,ss-cleanup-proxy-prod.us-east-1m.app.apple.com,新加坡节点
+- DOMAIN-SUFFIX,app.apple.com,新加坡节点
+- DOMAIN-SUFFIX,apple-relay.apple.com,新加坡节点
+- DOMAIN-SUFFIX,apple-relay.cloudflare.com,新加坡节点
+- DOMAIN-SUFFIX,apple-relay.fastly-edge.com,新加坡节点
+- DOMAIN-SUFFIX,apple-relay.akamaized.net,新加坡节点
+- DOMAIN-SUFFIX,cp4.cloudflare.com,新加坡节点
