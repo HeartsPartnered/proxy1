@@ -1,0 +1,83 @@
+name: "AppleFlow · Apple 智能与中文 Siri 分流"
+desc: "零 MitM 极简分流：锁定中文 Siri 与普通话来电筛选真实 IP 直连，将 Apple Intelligence PCC 与 ChatGPT/视觉智能置顶分流至 PROXY（请确保美区节点开启 udp: true）。"
+homepage: "https://kianuni.github.io/AppleFlow/"
+
+dns:
+  fake-ip-filter:
+    - "guzzoni.apple.com"
+    - "+.guzzoni.apple.com"
+    - "+.siri.apple.com"
+    - "dejavu.apple.com"
+    - "sequoia.apple.com"
+    - "+.smoot.apple.com"
+    - "+.push.apple.com"
+    - "gspe1-ssl.ls.apple.com"
+    - "api-siri-prod.apple.com"
+    - "+.issuer.apple.com"
+    - "+.ropes.apple.com"
+    - "mask-api.icloud.com"
+    - "mask-api.fe2.apple-dns.net"
+    - "mask.icloud.com"
+    - "mask-h2.icloud.com"
+    - "+.app.apple.com"
+    - "+.apple-relay.apple.com"
+    - "apple-relay.mask.apple-dns.net"
+    - "+.apple-relay.cloudflare.com"
+    - "apple-carry-relay.cloudflare.com"
+    - "+.apple-relay.fastly-edge.com"
+    - "+.apple-relay.akamaized.net"
+
+rules:
+  # 1. 中文 Siri 与普通话来电筛选强制直连
+  - DOMAIN-SUFFIX,guzzoni.apple.com,DIRECT
+  - DOMAIN-SUFFIX,siri.apple.com,DIRECT
+  - DOMAIN,dejavu.apple.com,DIRECT
+  - DOMAIN,sequoia.apple.com,DIRECT
+  - DOMAIN-SUFFIX,smoot.apple.com,DIRECT
+  # 2. Apple Intelligence PCC 与区域准入（置顶防 GEOSITE,apple,DIRECT 抢行）
+  - DOMAIN,gspe1-ssl.ls.apple.com,人工智能
+  - DOMAIN,api-siri-prod.apple.com,人工智能
+  - DOMAIN-SUFFIX,smp-device-content.apple.com,人工智能
+  - DOMAIN-SUFFIX,issuer.apple.com,人工智能
+  - DOMAIN-SUFFIX,ropes.apple.com,人工智能
+  - DOMAIN,mask-api.icloud.com,人工智能
+  - DOMAIN,mask-api.fe2.apple-dns.net,人工智能
+  - DOMAIN,mask.icloud.com,人工智能
+  - DOMAIN,mask-h2.icloud.com,人工智能
+  - DOMAIN,ss-cleanup-proxy-prod.us-east-1m.app.apple.com,人工智能
+  - DOMAIN-SUFFIX,app.apple.com,人工智能
+  - DOMAIN-SUFFIX,apple-relay.apple.com,人工智能
+  - DOMAIN,apple-relay.mask.apple-dns.net,人工智能
+  - DOMAIN-SUFFIX,apple-relay.cloudflare.com,人工智能
+  - DOMAIN,apple-carry-relay.cloudflare.com,人工智能
+  - DOMAIN-SUFFIX,apple-relay.fastly-edge.com,人工智能
+  - DOMAIN-SUFFIX,apple-relay.akamaized.net,人工智能
+  - DOMAIN-SUFFIX,cp4.cloudflare.com,人工智能
+  # 3. Siri ChatGPT 扩展与视觉智能
+  - DOMAIN-SUFFIX,openai.com,人工智能
+  - DOMAIN-SUFFIX,chatgpt.com,人工智能
+  - DOMAIN-SUFFIX,chat.com,人工智能
+  - DOMAIN-SUFFIX,sora.com,人工智能
+  - DOMAIN-SUFFIX,oaistatic.com,人工智能
+  - DOMAIN-SUFFIX,oaiusercontent.com,人工智能
+  - DOMAIN-SUFFIX,oaistatsig.com,人工智能
+  - DOMAIN-SUFFIX,openai.com.cdn.cloudflare.net,人工智能
+  - DOMAIN,openai-api.arkoselabs.com,人工智能
+  - DOMAIN-SUFFIX,chatgpt.livekit.cloud,人工智能
+  - DOMAIN-SUFFIX,host.livekit.cloud,人工智能
+  - DOMAIN-SUFFIX,turn.livekit.cloud,人工智能
+  - DOMAIN,lens.google.com,人工智能
+  - DOMAIN-SUFFIX,gemini.google.com,人工智能
+  - DOMAIN,gemini.gstatic.com,人工智能
+  - DOMAIN,generativelanguage.googleapis.com,人工智能
+  - DOMAIN,proactivebackend-pa.googleapis.com,人工智能
+  - DOMAIN,robinfrontend-pa.googleapis.com,人工智能
+  - DOMAIN,aistudio.google.com,人工智能
+  - DOMAIN,alkalimakersuite-pa.clients6.google.com,人工智能
+  - DOMAIN-SUFFIX,deepmind.google,人工智能
+  - DOMAIN-SUFFIX,anthropic.com,人工智能
+  - DOMAIN-SUFFIX,claude.ai,人工智能
+  - DOMAIN-SUFFIX,claude.com,人工智能
+  - DOMAIN-SUFFIX,claudeusercontent.com,人工智能
+  - DOMAIN-SUFFIX,x.ai,人工智能
+  - DOMAIN-SUFFIX,grok.com,人工智能
