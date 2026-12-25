@@ -1,0 +1,30 @@
+#!name=拼多多 去广告
+#!desc=拼多多开屏、首页、搜索、个人页、商详、订单及评价/取件 H5 页纯原生声明式净化，支持开关，需 MitM。 (your98k Rule-Hub 转 Surge,原版 v2.0.1)
+
+[Rule]
+DOMAIN,sdk.1rtb.net,REJECT-DROP,pre-matching
+DOMAIN,ta-a.pinduoduo.com,REJECT-DROP,pre-matching
+DOMAIN,ta.pinduoduo.com,REJECT-DROP,pre-matching
+DOMAIN,th-a.pinduoduo.com,REJECT-DROP,pre-matching
+DOMAIN,th-b.pinduoduo.com,REJECT-DROP,pre-matching
+DOMAIN,th.pinduoduo.com,REJECT-DROP,pre-matching
+DOMAIN,titan.pinduoduo.com,REJECT-DROP,pre-matching
+
+[Body Rewrite]
+http-response-jq ^https://api\.pinduoduo\.com/api/alexa/homepage/hub\? '["index.html","chat_list.html","personal.html"] as $keep_tab | ["irregular_banner","ad_module","timeline"] as $drop_mod | if (true and type == "object" and (.result | type) == "object") then .result |= (del(.icon_set, .search_bar_hot_query, .top_skin) | .all_top_opts = [] | (if (.dy_module | type) == "object" then .dy_module |= del(.irregular_banner_dy) else . end) | (if (.bottom_tabs | type) == "array" then .bottom_tabs |= map(select(type == "object" and ((.link? // "") as $l | ($keep_tab | index($l)) != null))) else . end) | (if (.buffer_bottom_tabs | type) == "array" then .buffer_bottom_tabs |= map(select(type == "object" and ((.link? // "") as $l | ($keep_tab | index($l)) != null))) else . end) | (if (.module_order | type) == "array" then .module_order |= map(select(type != "object" or ((.module_name? // "") as $m | ($drop_mod | index($m)) == null))) else . end)) else . end'
+http-response-jq ^https://api\.pinduoduo\.com/search\? 'if (true and type == "object") then del(.expansion) else . end'
+http-response-jq ^https://api\.pinduoduo\.com/api/philo/personal/hub\? 'def hub_keys: "monthly_card_entrance personal_center_style_v2_vo title_bar_items personal_banner" | split(" ") | map([.]); if (true and type == "object") then (delpaths(hub_keys) | if (.icon_set | type) == "object" then .icon_set |= del(.icons, .top_personal_icons) else . end) else . end'
+http-response-jq ^https://api\.pinduoduo\.com/api/oak/integration/render\? 'if (true and type == "object") then (del(.bottom_section_list) | if (.ui | type) == "object" then .ui |= (del(.bottom_section) | if (.live_section | type) == "object" then .live_section |= del(.float_info) else . end) else . end) else . end'
+http-response-jq ^https://api\.pinduoduo\.com/order/ 'if (true and type == "object") then (del(.marketing_banner_vo) | if (.shipping | type) == "object" then .shipping |= del(.banner_above_recommend) else . end) else . end'
+http-response-jq ^https://api\.pinduoduo\.com/api/aristotle/order_list_v4\? 'if (true and type == "object" and (.orders | type) == "array") then .orders |= map(if (type == "object" and (.order_buttons | type) == "array") then .order_buttons |= map(if type == "object" then del(.order_growth_tip) else . end) else . end) else . end'
+http-response ^https://m\.pinduoduo\.net/comment_result\.html\? "</head>" "<style>#recommend-wrapper,#downloader-container{display:none!important;height:0!important;overflow:hidden!important}</style></head>" "\"has_more\":true" "\"has_more\":false"
+http-response ^https://m\.pinduoduo\.net/mdkd/package\? "</head>" "<style>#goods-list-big-container,[class^=\"index_goods-list-big-container\"],.goods-list-container{display:none!important;height:0!important;overflow:hidden!important}[class^=\"index_gif-container\"]{display:none!important}</style></head>"
+
+[Map Local]
+^https://api\.(?:pinduoduo|yangkeduo)\.com/api/cappuccino/splash\? data-type=text data="{}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+^https://api\.pinduoduo\.com/(?:search_hotquery\?|api/(?:aristotle/(?:unrated_order_for_unreceived_tab|query_order_list_tabs_element)|aquarius/hungary/global/homepage|zaire_biz/chat/resource/get_list_data|alexa/goods/back_up|brand-olay/goods_detail/bybt_guide)\?) data-type=text data="{}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+^https://api\.pinduoduo\.com/api/(?:engels/(?:reviews/require/append|wait/receive/review)\?|phantom/gbdbpdv/extra\?|manufacturer/cross/shortcut/list\?|dunkirk/liveactivity/push/create/url/report\?|growth/nagato/app/index/gather\?|buffon/nasus/recommend\?) data-type=text data="{}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+^https://api\.pinduoduo\.com/api/(?:caterham/(?:v3/query/|v2/query/goods_detail_with_tags\?)|xrec/goods_rec/pay_after_use_v2\?|social/mall/follow/hot/recommend\?|leporis/notification/clear_tab_red_dot\?) data-type=text data="{}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+
+[MITM]
+hostname = %APPEND% api.pinduoduo.com, api.yangkeduo.com, m.pinduoduo.net

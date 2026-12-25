@@ -1,0 +1,53 @@
+#!name=小红书
+#!desc=小红书 9.60+ 开屏与竞价拦截、信息流/同城/关注/搜索去广告、防绕过与去水印增强，需 MitM（更新后请杀后台重开）。 (your98k Rule-Hub 转 Surge,原版 v2.1.0)
+
+[General]
+force-http-engine-hosts = %APPEND% 119.29.29.88:80, 119.29.29.90:80, gslb.xiaohongshu.com:80, gslb.rnote.com:80, mediacloud.xiaohongshu.com:80, mediacloud.rnote.com:80, ci.xiaohongshu.com:80, ci.rnote.com:80
+
+[Rule]
+DOMAIN-WILDCARD,ads-*.xhscdn.com,REJECT,pre-matching
+DOMAIN,t-ads.xiaohongshu.com,REJECT,pre-matching
+DOMAIN,t-ads.rnote.com,REJECT,pre-matching
+DOMAIN,httpdns.xiaohongshu.com,REJECT,pre-matching
+DOMAIN,httpdns.rnote.com,REJECT,pre-matching
+AND,((DOMAIN-SUFFIX,xiaohongshu.com),(OR,((PROTOCOL,QUIC),(AND,((PROTOCOL,UDP),(DEST-PORT,443)))))),REJECT
+AND,((DOMAIN-SUFFIX,rnote.com),(OR,((PROTOCOL,QUIC),(AND,((PROTOCOL,UDP),(DEST-PORT,443)))))),REJECT
+AND,((DOMAIN-SUFFIX,xhscdn.com),(OR,((PROTOCOL,QUIC),(AND,((PROTOCOL,UDP),(DEST-PORT,443)))))),REJECT
+
+[URL Rewrite]
+^http://119\.29\.29\.(?:88|90)/(?:conf|d)\?(?:[^#]*&)?id=8713(?:&|$) - reject
+
+[Header Rewrite]
+http-response ^https://(?:edith|rec|www|so|search|ci|gslb|mediacloud|referee)\.(?:xiaohongshu|rnote)\.com/ header-del alt-svc
+
+[Body Rewrite]
+http-response-jq ^https?://gslb\.(?:xiaohongshu|rnote)\.com/api/gslb/ 'if (type == "object" and (.data? | type) == "array") then .data |= map(if type == "object" then .paths = [] | .default_value = {"ip":[],"backup_ip":[],"ttl":600} | .ttl = 600 else . end) else . end'
+http-response-jq ^https?://gslb\.(?:xiaohongshu|rnote)\.com/api/httpdns/ 'if (type == "object" and (.data? | type) == "array") then .data |= map(if type == "object" then .ip = [] | .backup_ip = [] else . end) else . end'
+http-response-jq ^https?://mediacloud\.(?:xiaohongshu|rnote)\.com/api/httpdns/ 'if (type == "object" and (.data? | type) == "object") then .data = {} else . end'
+http-response-jq ^https://(?:edith|www|rec)\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/system_service/splash_config(?:\?|$) 'if (type == "object" and (.data? | type) == "object") then .data |= ((if (.ads_groups? | type) == "array" then .ads_groups = [] else . end) | (if (.bidding_ads? | type) == "array" then .bidding_ads = [] else . end) | (if (.splash_groups? | type) == "array" then .splash_groups = [] else . end) | (if has("per_day_max_show") then .per_day_max_show = 0 else . end)) else . end'
+http-response-jq ^https://edith\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/search/banner_list(?:\?|$) 'if (true and type == "object") then .data = {} else . end'
+http-response-jq ^https://edith\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/search/hot_list(?:\?|$) 'if (true and type == "object" and (.data? | type) == "object") then .data.items = [] else . end'
+http-response-jq ^https://edith\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/search/hint(?:\?|$) 'if (true and type == "object" and (.data? | type) == "object") then .data.hint_words = [] else . end'
+http-response-jq ^https://edith\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/search/trending(?:\?|$) 'if (true and type == "object" and (.data? | type) == "object") then .data |= (.queries = [] | .hint_word = {}) else . end'
+http-response-jq ^https://search\.(?:xiaohongshu|rnote)\.com/api/search/fls/placeholder(?:\?|$) 'if (true and type == "object" and (.data? | type) == "object" and (.data.placeholder? | type) == "array") then .data.placeholder = [] else . end'
+http-response-jq ^https://edith\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/system_service/config(?:\?|$) 'if (type == "object" and (.data? | type) == "object") then .data |= del(.app_theme, .loading_img, .splash, .store, .watermark_pic_path, .home_banner, .home_top_banner, .my_banner, .setting_banner, .pop_event, .banner_event) else . end'
+http-response-jq ^https://(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/note/(?:imagefeed|feed)(?:\?|$) 'if (type == "object" and (.data? | type) == "array") then .data |= map(if (type == "object" and (.note_list? | type) == "array") then .note_list |= map(if type == "object" then .media_save_config = ((if (.media_save_config? | type) == "object" then .media_save_config else {} end) + {"disable_save":false,"disable_watermark":true,"disable_weibo_cover":true}) | (if (.function_switch? | type) == "array" then .function_switch |= map(if (type == "object" and (.type == "image_download" or .type == "video_download")) then (.enable = true | del(.reason)) else . end) else . end) | (if (.note_text_press_options? | type) == "array" then .note_text_press_options |= (if any(type == "object" and .key == "copy") then . else . + [{"key":"copy","extra":""}] end) else . end) | (if (.hash_tag? | type) == "array" then .hash_tag |= map(select((type == "object" and .type == "interact_vote") | not)) else . end) else . end) else . end) else . end'
+
+[Map Local]
+^https?://ci\.(?:xiaohongshu|rnote)\.com/system_config/watermark data-type=base64 data="R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" status-code=200 header="Content-Type:image/gif"
+^https://edith\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/system_service/splash_async_optimization(?:\?|$) data-type=text data="{\"code\":0,\"success\":true,\"msg\":\"成功\",\"data\":{\"ads_id\":\"-1\",\"track_id\":\"\",\"request_id\":\"\",\"track_url\":\"\"}}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+^https://(?:edith|www)\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/ads/resource(?:\?|$) data-type=text data="{\"code\":0,\"success\":true,\"msg\":\"成功\",\"data\":[]}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+^https://edith\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/(?:guide/home_guide|system_service/splash(?:\?|$)) data-type=text data="{\"code\":0,\"success\":true,\"msg\":\"\",\"data\":[]}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+^https://edith\.(?:xiaohongshu|rnote)\.com/api/sns/(?:v\d+/surprisebox/(?:get_style|open|submit_action)|v\d+/(?:guide/user_banner|note/guide)) data-type=text data="{}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+^https://www\.(?:xiaohongshu|rnote)\.com/api/(?:marketing/box/trigger(?:\?|$)|sns/v\d+/(?:ads/apple/record|hey/\w+/hey_gallery)) data-type=text data="{\"result\":0,\"success\":true,\"msg\":\"\"}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+^https://referee\.(?:xiaohongshu|rnote)\.com/v\d+/(?:stateReport|third/collect) data-type=text data="{}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+
+[Script]
+RedNote-0 = type=http-response, pattern=^https://edith\.(?:xiaohongshu|rnote)\.com/api/sns/(?:v\d+/system/service/ui/config|v\d+/(?:note/widgets|user/followings/followfeed)|v\d+/recommend/user/follow_recommend), script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/xiaohongshu-raw.js, timeout=10, requires-body=true
+RedNote-1 = type=http-response, pattern=^https://(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/homefeed\?, script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/RedNote.feedtime.js, timeout=10, requires-body=true, argument="{\"rednote_feedtime\":false}"
+RedNote-2 = type=http-response, pattern=^https://(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com/api/sns/(?:v\d+/(?:followfeed|homefeed|localfeed|user/followings/(?:followfeed|dualfeed))|v\d+/note/(?:imagefeed|live_photo/save|feed|videofeed|video/save)), script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/xiaohongshu-raw.js, timeout=10, requires-body=true
+RedNote-3 = type=http-response, pattern=^https://(?:edith|so|search)\.(?:xiaohongshu|rnote)\.com/api/sns/v\d+/search/notes, script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/xiaohongshu-raw.js, timeout=10, requires-body=true
+RedNote-4 = type=http-response, pattern=^https://edith\.(?:xiaohongshu|rnote)\.com/api/sns/(?:v\d+/interaction/comment/video/download|v\d+/note/comment/(?:list|sub_comments)), script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/xiaohongshu-raw.js, timeout=10, requires-body=true
+
+[MITM]
+hostname = %APPEND% ci.xiaohongshu.com, edith.xiaohongshu.com, rec.xiaohongshu.com, www.xiaohongshu.com, so.xiaohongshu.com, search.xiaohongshu.com, gslb.xiaohongshu.com, mediacloud.xiaohongshu.com, referee.xiaohongshu.com, ci.rnote.com, edith.rnote.com, rec.rnote.com, www.rnote.com, so.rnote.com, search.rnote.com, gslb.rnote.com, mediacloud.rnote.com, referee.rnote.com

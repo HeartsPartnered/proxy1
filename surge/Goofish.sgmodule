@@ -1,0 +1,41 @@
+#!name=闲鱼 去广告
+#!desc=闲鱼开屏、首页组件、同城关注、搜索推荐、圈子与订单页原生参数化净化，需 MitM。 (your98k Rule-Hub 转 Surge,原版 v2.0.0)
+
+[Rule]
+DOMAIN-SUFFIX,iyes.youku.com,REJECT,pre-matching
+AND,((URL-REGEX,^http://.+[/]amdc/mobileDispatch),(USER-AGENT,%E9%97%B2%E9%B1%BC.*)),REJECT
+
+[Body Rewrite]
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idlehome\.widget\.refresh\.get/ 'if (true and type == "object" and (.data | type) == "object") then .data.homeTopList = [] else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.home\.whale\.modulet/ 'if (true and type == "object" and (.data | type) == "object" and (.data.container | type) == "object" and (.data.container.sections | type) == "array") then .data.container.sections |= map(select(type == "object" and (.template | type) == "object" and .template.name? == "fish_home_miniapp")) else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.user\.strategy\.list/ 'if (true and type == "object") then del(.data) else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idlehome\.home\.community/ 'if (true and type == "object" and (.data | type) == "object" and (.data.feedsList | type) == "array") then .data.feedsList |= map(select(type == "object" and (.template | type) == "object" and (.template.name? == "idlefish_home_new_commodity_card" or .template.name? == "idlefish_home_new_content_card"))) else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idlehome\.home\.newitem\.page/ 'if (true and type == "object" and (.data | type) == "object" and (.data.sections | type) == "array") then .data.sections |= map(select(type != "object" or (((.data?.clickParam?.args?.cardType? // "") | tostring) as $c | $c != "banner" and $c != "mamaAD"))) else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idlehome\.magic\.home\.page\.list/ 'if (true and type == "object" and (.data | type) == "object") then .data |= del(.topList) else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idlemtopsearch\.search\.shade/ 'if (true and type == "object") then del(.data) else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idlemtopsearch\.search\.activate\.tablist/ 'if (true and type == "object" and (.data | type) == "object") then .data.tabList = [] else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.trade\.full\.info/ 'if (true and type == "object" and (.data | type) == "object" and (.data.components | type) == "array") then .data.components |= map(select(type != "object" or .render? != "recommendTabVO")) else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.trade\.order\.render/ 'if (true and type == "object" and (.data | type) == "object") then .data |= ((if (.bottomBarVO | type) == "object" then .bottomBarVO |= del(.benefitPointAtmosphere) else . end) | (if (.components | type) == "array" then .components |= map(select(type != "object" or .render? != "meanTimeBuyVO")) else . end)) else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.fun\.follow\.feed\.list/ 'if (true and type == "object" and (.data | type) == "object" and (.data.sections | type) == "array") then .data.sections |= map(select(type == "object" and .cardType? == 2001)) else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.fun\.follow\.often\.visit/ 'if (true and type == "object" and (.data | type) == "object") then .data.sections = [] else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.group\.myself\.banner/ 'if (true and type == "object" and (.data | type) == "object") then .data.bannerList = [] else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.circle\.myself\.banner/1\.0 'if (true and type == "object" and (.data | type) == "object") then .data.bannerList = [] else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.circle\.visited/1\.0 'if (true and type == "object" and (.data | type) == "object") then .data.visitedCircleList = [] else . end'
+http-response-jq ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.playboy\.recommend/2\.0 'if (true and type == "object" and (.data | type) == "object") then .data |= (.recommends = [] | .items = [] | .next = false) else . end'
+
+[Map Local]
+^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.playboy\.recommend/1\.0 data-type=base64 data="" status-code=404
+^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.(?:idlecommerce\.splash\.ads|idle\.(?:item\.(?:recommend\.(?:list|tab)|buy\.feeds|resell\.recommendorhotcate/1\.0)|local\.(?:near\.by\.corner\.info|home\.top))|idlemtopsearch\.(?:search\.discover/1\.0|item\.search\.activate|detailpage\.search\.shade)|idlehome\.idle\.coin\.nextfresh/1\.0|idlemessage\.user\.query\.top\.resource)(?:/|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+^https://acs\.m\.goofish\.com/gw/mtop\.idle\.trade\.item\.recommend\.render/ data-type=text data="{}" status-code=200 header="Content-Type:application/json; charset=utf-8"
+
+[Script]
+Goofish-0 = type=http-response, pattern=^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idlehome\.home\.nextfresh/, script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/Goofish.js, timeout=10, requires-body=true
+Goofish-1 = type=http-response, pattern=^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.local\.home/, script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/Goofish.js, timeout=10, requires-body=true
+Goofish-2 = type=http-response, pattern=^https://acs\.m\.goofish\.com/gw/mtop\.idle\.user\.page\.my\.adapter/, script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/Goofish.js, timeout=10, requires-body=true
+Goofish-3 = type=http-response, pattern=^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idlehome\.home\.circle\.list/, script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/Goofish.js, timeout=10, requires-body=true
+Goofish-4 = type=http-response, pattern=^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.local\.nearby\.itemdetail\.enter/, script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/Goofish.js, timeout=10, requires-body=true
+Goofish-5 = type=http-response, pattern=^https://g-acs\.m\.goofish\.com/gw/mtop\.taobao\.idlemtopsearch\.search/, script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/Goofish.js, timeout=10, requires-body=true
+Goofish-6 = type=http-response, pattern=^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idle\.local\.flow\.plat\.section/, script-path=https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/Goofish.js, timeout=10, requires-body=true
+
+[MITM]
+hostname = %APPEND% acs.m.goofish.com, g-acs.m.goofish.com
