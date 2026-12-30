@@ -9,8 +9,8 @@ export default async function(ctx) {
     } catch (_) { return {ok: false, status: 0, ms: Date.now() - t}; }
   }
   async function ipInfo(policy) {
-    const r = await req('https://ipapi.co/json/', policy);
-    try { const j = await r.resp.json(); return j.country_name + ' ' + j.city + ' ' + j.ip; } catch (_) { return '未知'; }
+    const r = await req('http://ip-api.com/json/?lang=zh-CN', policy);
+    try { const j = await r.resp.json(); return j.country + ' ' + j.city + ' ' + j.query; } catch (_) { return '未知'; }
   }
   const [mIP, aIP, nf, dis, yt, gpt, cl, gem] = await Promise.all([
     ipInfo(MEDIA), ipInfo(AI),
