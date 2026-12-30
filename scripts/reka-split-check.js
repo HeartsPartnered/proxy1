@@ -1,18 +1,17 @@
-// 分开检测面板：流媒体走流媒体组，AI 走 AI 组
+// 分开检测面板：流媒体走流媒体组，AI 走 AI 组（Egern/Reka generic 格式）
 const MEDIA = '流媒体', AI = 'AI';
-function req(url, policy) {
-  return new Promise(r => {
+export default async function(ctx) {
+  async function req(url, policy) {
     const t = Date.now();
-    $httpClient.get({url, timeout: 8, headers: {'X-Stash-Selected-Proxy': encodeURIComponent(policy), 'User-Agent': 'Mozilla/5.0'}}, (e, resp, data) => {
-      r({ok: !e && resp && resp.status < 500, status: resp ? resp.status : 0, ms: Date.now() - t, data: data || ''});
-    });
-  });
-}
-async function ipInfo(policy) {
-  const r = await req('https://ipapi.co/json/', policy);
-  try { const j = JSON.parse(r.data); return j.country_name + ' ' + j.city + ' ' + j.ip; } catch (_) { return '未知'; }
-}
-(async () => {
+    try {
+      const r = await ctx.http.get(url, {timeout: 8000, policy, headers: {'User-Agent': 'Mozilla/5.0'}});
+      return {ok: r.status < 500, status: r.status, ms: Date.now() - t, resp: r};
+    } catch (_) { return {ok: false, status: 0, ms: Date.now() - t}; }
+  }
+  async function ipInfo(policy) {
+    const r = await req('https://ipapi.co/json/', policy);
+    try { const j = await r.resp.json(); return j.country_name + ' ' + j.city + ' ' + j.ip; } catch (_) { return '未知'; }
+  }
   const [mIP, aIP, nf, dis, yt, gpt, cl, gem] = await Promise.all([
     ipInfo(MEDIA), ipInfo(AI),
     req('https://www.netflix.com/title/81280792', MEDIA),
@@ -23,10 +22,18 @@ async function ipInfo(policy) {
     req('https://gemini.google.com/', AI),
   ]);
   const f = r => r.ok ? '✓ ' + r.ms + 'ms' : '✗ ' + (r.status || '超时');
-  $done({
-    title: '分开检测',
-    content: '🎬 流媒体 ' + mIP + '\nNetflix ' + f(nf) + '  Disney+ ' + f(dis) + '  YouTube ' + f(yt) +
-             '\n🤖 AI ' + aIP + '\nChatGPT ' + f(gpt) + '  Claude ' + f(cl) + '  Gemini ' + f(gem),
-    icon: 'waveform.path.ecg',
-  });
-})();
+  const line = text => ({type: 'text', text, font: {size: 'body'}, textColor: '#FFFFFF'});
+  return {
+    type: 'widget',
+    children: [
+      {type: 'text', text: '分开检测', font: {size: 'headline', weight: 'semibold'}, textColor: '#FFFFFF'},
+      line('🎬 流媒体 ' + mIP),
+      line('Netflix ' + f(nf) + '  Disney+ ' + f(dis) + '  YouTube ' + f(yt)),
+      line('🤖 AI ' + aIP),
+      line('ChatGPT ' + f(gpt) + '  Claude ' + f(cl) + '  Gemini ' + f(gem)),
+    ],
+    backgroundColor: '#1A1A2E',
+    padding: 16,
+    gap: 8,
+  };
+}
